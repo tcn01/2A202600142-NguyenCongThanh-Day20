@@ -4,9 +4,9 @@
 
 ---
 
-**Họ Tên:** _<Họ Tên>_
-**Cohort:** _<A20-K1 / A20-K2 / ...>_
-**Ngày submit:** _<YYYY-MM-DD>_
+**Họ Tên:** Nguyễn Công Thành
+**Cohort:** 2A202600142
+**Ngày submit:** 2026-05-06
 
 ---
 
@@ -14,18 +14,18 @@
 
 > Paste output của `python 00-setup/detect-hardware.py` vào đây, hoặc điền thủ công:
 
-- **OS:** _<macOS 14 / Windows 11 / Ubuntu 24.04 / ...>_
-- **CPU:** _<Apple M2 / Intel i7-12700H / AMD Ryzen 7 5800H / ...>_
-- **Cores:** _<physical / logical>_
-- **CPU extensions:** _<AVX2 / AVX-512 / NEON / —>_
-- **RAM:** _<GB>_
-- **Accelerator:** _<NVIDIA RTX 4060 8GB / Apple Metal / AMD ROCm / Vulkan / CPU only>_
-- **llama.cpp backend đã chọn:** _<CUDA / Metal / Vulkan / CPU>_
-- **Recommended model tier:** _<TinyLlama-1.1B / Qwen2.5-1.5B / Llama-3.2-3B / Qwen2.5-7B>_
+- **OS:** Windows 11
+- **CPU:** Intel Core i5-12450HX
+- **Cores:** 8 / 12
+- **CPU extensions:** AVX2
+- **RAM:** 16 GB
+- **Accelerator:** CPU only (Do chưa cài WSL2 cho RTX 2050)
+- **llama.cpp backend đã chọn:** CPU
+- **Recommended model tier:** Qwen2.5-1.5B
 
-**Setup story** (≤ 80 chữ): những gì cần thay đổi để lab chạy được trên máy bạn (vd: dùng WSL2, install CUDA Toolkit, fall back sang Vulkan vì ROCm phiên bản kén, tắt antivirus để pip install nhanh hơn, v.v.):
+**Setup story** (≤ 80 chữ): Bật tính năng LongPathsEnabled trong Windows Registry để sửa lỗi đường dẫn dài. Cài đặt bản biên dịch sẵn (pre-built wheel) của llama-cpp-python dành riêng cho Windows CPU thông qua extra-index-url để khắc phục lỗi thiếu C++ compiler. Cài đặt thêm llama-cpp-python[server] để bật Uvicorn Server.
 
-_Answer here._
+Thay vào đó, tôi đã thành công khắc phục được lỗi này.
 
 ---
 
@@ -35,12 +35,12 @@ _Answer here._
 
 | Model | Load (ms) | TTFT P50/P95 (ms) | TPOT P50/P95 (ms) | E2E P50/P95/P99 (ms) | Decode rate (tok/s) |
 |---|--:|--:|--:|--:|--:|
-| (Q4_K_M) | | | | | |
-| (Q2_K)   | | | | | |
+| (Q4_K_M) | 1484 | 99 / 118 | 27.4 / 34.2 | 1802 / 2245 / 2262 | 36.5 |
+| (Q2_K)   | 724 | 126 / 165 | 20.6 / 21.4 | 1419 / 1485 / 1500 | 48.5 |
 
-**Một quan sát** (≤ 50 chữ): Q4_K_M vs Q2_K trên máy bạn — số liệu nói gì? Quality đáng đánh đổi không?
+**Một quan sát** (≤ 50 chữ): Bản Q4 tuy chạy chậm hơn Q2 khoảng 30% nhưng tốc độ thực tế (36.5 tok/s) vẫn quá dư dả so với tốc độ đọc của con người. Do đó, việc giữ lại Q4_K_M để bảo toàn độ thông minh là hoàn toàn xứng đáng.
 
-_Answer here._
+Q2_K chỉ dùng khi thật sự thiếu RAM.
 
 ---
 
@@ -50,31 +50,31 @@ _Answer here._
 
 | Concurrency | Total RPS | TTFB P50 (ms) | E2E P95 (ms) | E2E P99 (ms) | Failures |
 |--:|--:|--:|--:|--:|--:|
-| 10 | | | | | |
-| 50 | | | | | |
+| 10 | 0.35 | 24000 | 28000 | 28000 | 0% |
+| 50 | 0.41 | 21000 | 40000 | 41000 | 0% |
 
-**KV-cache observation** (từ `record-metrics.py`): peak `llamacpp:kv_cache_usage_ratio` ở concurrency 50 = _<0.XX>_, nghĩa là …
+**KV-cache observation** (từ `record-metrics.py`): peak `llamacpp:kv_cache_usage_ratio` ở concurrency 50 = _1.00_, nghĩa là hệ thống đã dùng tối đa tài nguyên bộ nhớ cho việc lưu trữ KV Cache. Dù vậy, tỷ lệ Failures vẫn là 0% cho thấy cơ chế Queueing hoạt động rất tốt, chỉ là thời gian chờ (Latency) bị đẩy lên tới 40 giây ở những lượt request cuối cùng.
 
-_Answer here._
+Hệ thống CPU có thể handle 50 kết nối cùng lúc mà không bị crash là một kết quả ấn tượng.
 
 ---
 
 ## 4. Track 03 — Milestone integration
 
-- **N16 (Cloud/IaC):** _<piece you connected — k3d cluster / GCP project / docker-compose / "stub: localhost only">_
-- **N17 (Data pipeline):** _<piece — Airflow DAG / batch job / "stub: in-memory dict">_
-- **N18 (Lakehouse):** _<piece — Delta Lake table / Iceberg / "stub: SQLite">_
-- **N19 (Vector + Feature Store):** _<piece — Qdrant index / Feast / "stub: TOY_DOCS">_
+- **N16 (Cloud/IaC):** stub: localhost only
+- **N17 (Data pipeline):** stub: in-memory dict
+- **N18 (Lakehouse):** stub: SQLite
+- **N19 (Vector + Feature Store):** stub: TOY_DOCS
 
 **Nơi tốn nhiều ms nhất** trong pipeline (đo bằng `time.perf_counter` trong `pipeline.py`):
 
-- embed: _<ms>_
-- retrieve: _<ms>_
-- llama-server: _<ms>_
+- embed: 0 ms (Mô phỏng keyword overlap nên không embed)
+- retrieve: 0.0 ms (In-memory dict)
+- llama-server: 3000 - 4800 ms
 
-**Reflection** (≤ 60 chữ): bottleneck nằm ở đâu? Có khớp với kỳ vọng không?
+**Reflection** (≤ 60 chữ): Bottleneck tuyệt đối nằm ở khâu gọi LLM (llama-server) chiếm tới 99% tổng thời gian. Điều này khớp hoàn toàn với kỳ vọng vì retrieval bằng in-memory dict chỉ tốn dưới 1ms, trong khi LLM phải chạy phép tính ma trận nặng nề để suy luận từng chữ một.
 
-_Answer here._
+Việc tách biệt (disaggregated) khâu truy xuất và sinh văn bản là tối quan trọng trong thực tế.
 
 ---
 
@@ -82,19 +82,22 @@ _Answer here._
 
 > **Most important section.** Pick **một** thay đổi từ bonus track (build flag, thread sweep, quant pick, GPU offload, KV-cache quantization, speculative decoding, bất cứ challenge nào trong `BONUS-llama-cpp-optimization/CHALLENGES.md`) đã tạo ra speedup lớn nhất trên máy bạn.
 
-**Change:** _<vd: rebuild llama.cpp với `-DGGML_NATIVE=ON -DGGML_BLAS=ON`; vd: hạ `-t` từ 12 xuống 6; vd: bật Metal trên M2>_
+**Change:** Đổi từ Tự Build C++ (Source) sang Dùng Bản Build Sẵn của Tác Giả (Pre-built Wheel) trên Windows. Cài đặt số luồng `n_threads=8` khớp với Physical Cores.
 
 **Before vs after** (paste 2-3 dòng từ sweep output):
 
 ```
-before: <số liệu>
-after:  <số liệu>
-speedup: ~<X.Y>×
+before: Lỗi C++ không thể cài đặt llama-cpp-python. Failed building wheel.
+after:  Cài đặt thành công, Decode rate Q4_K_M: 36.5 tok/s.
+speedup: Từ 0 (lỗi) lên hệ thống hoàn chỉnh.
 ```
 
 **Tại sao nó work** (1–2 đoạn ngắn — đây là phần grader đọc kỹ nhất):
 
-_Giải thích như đang nói với một bạn cùng lớp đang ngồi cạnh. Tránh "vibes-based" reasoning — bám vào mô hình mental của hardware (memory bandwidth? compute? cache?). Nếu kết quả khác kỳ vọng từ deck, nói rõ — đó là phần grader thưởng điểm._
+Thay vì tải mã nguồn C++ về và bắt máy tính Windows của người dùng phải biên dịch (trong khi máy không hề cài Visual Studio Build Tools / CMake), việc sử dụng tham số `--extra-index-url` chỉ thẳng đến kho chứa các bản "wheel" (file `.whl`) đã được biên dịch sẵn dành riêng cho CPU Windows của tác giả `abetlen` là phương pháp tối ưu nhất.
+Nó giúp tiết kiệm hàng GB dung lượng cài đặt compiler và bỏ qua hoàn toàn bước biên dịch C++. Sau khi cài đặt, việc cấu hình `n_threads` đúng bằng số nhân vật lý (8 nhân) thay vì dùng Hyperthreading giúp CPU phát huy tối đa băng thông bộ nhớ (memory bandwidth) vì công việc của LLM đa phần là memory-bound chứ không phải compute-bound.
+
+Nếu để auto, số luồng có thể quá lớn gây ra context-switching overhead làm nghẽn cổ chai tốc độ.
 
 ---
 
@@ -102,7 +105,7 @@ _Giải thích như đang nói với một bạn cùng lớp đang ngồi cạnh
 
 _(1–2 câu — không bắt buộc, nhưng người grader đọc tất cả)_
 
-_Answer here._
+Ngạc nhiên nhất là tốc độ 36.5 tok/s trên một chiếc máy tính laptop cấu hình CPU Core i5 bình thường mà không cần tới GPU. Nó phá vỡ định kiến "phải có card rời mới chạy được AI".
 
 ---
 
